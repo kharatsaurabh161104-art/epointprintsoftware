@@ -1,0 +1,27 @@
+# ── Dependencies ──
+node_modules/
+
+# ── Environment & Secrets ──
+.env
+.env.*
+!.env.example
+
+# ── Keys & Runtime Data ──
+data/
+*.pem
+*.key
+*.pfx
+*.p12
+
+# ── Next.js Build Outputs ──
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# ── Logs & OS Files ──
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini

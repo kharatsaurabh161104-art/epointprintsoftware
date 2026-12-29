@@ -1,0 +1,98 @@
+{
+  "name": "epoint-smart-print-portal",
+  "version": "1.0.0-beta.1",
+  "description": "ePoint Smart Print Portal — One Platform. Every Service. Professional Windows desktop printing utility for cyber cafes, Xerox shops, and digital service centers.",
+  "author": "SK Tech Services & Solutions",
+  "main": "dist-electron/main.js",
+  "private": true,
+  "scripts": {
+    "build:helper": "powershell -ExecutionPolicy Bypass -File native-print-helper/build.ps1",
+    "build:renderer": "vite build",
+    "build:electron": "tsc -p tsconfig.electron.json",
+    "build": "npm run build:helper && npm run build:electron && npm run build:renderer",
+    "dev:electron": "tsc -p tsconfig.electron.json && vite build && electron .",
+    "start": "npm run build:electron && npm run build:renderer && electron .",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit",
+    "pack:win": "npm run build && electron-builder --win --x64"
+  },
+  "dependencies": {
+    "lucide-react": "^1.96.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
+    "sql.js": "^1.17.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "typescript": "^5.9.0",
+    "vite": "^8.4.6"
+  },
+  "build": {
+    "appId": "com.epoint.smartprintportal",
+    "productName": "ePoint Smart Print Portal",
+    "copyright": "Copyright © 2026 SK Tech Services & Solutions",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "assets/logo.png",
+      "assets/icon.ico",
+      "package.json",
+      "node_modules/**/*"
+    ],
+    "asarUnpack": [
+      "node_modules/sharp/**/*",
+      "node_modules/@img/**/*",
+      "node_modules/sql.js/dist/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "native-print-helper/bin/ePointPrintHelper.exe",
+        "to": "print-helper/ePointPrintHelper.exe"
+      },
+      {
+        "from": "assets/logo.png",
+        "to": "assets/logo.png"
+      },
+      {
+        "from": "node_modules/sql.js/dist/sql-wasm.wasm",
+        "to": "sql-wasm.wasm"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "ePoint-Smart-Print-Portal-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ePoint Smart Print Portal",
+      "deleteAppDataOnUninstall": false,
+      "uninstallDisplayName": "ePoint Smart Print Portal",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico"
+    }
+  }
+}

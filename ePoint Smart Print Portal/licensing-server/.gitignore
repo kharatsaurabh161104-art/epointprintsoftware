@@ -1,0 +1,22 @@
+# ── Dependencies ──
+node_modules/
+
+# ── Environment & Secrets ──
+.env
+.env.*
+!.env.example
+
+# ── Keys & Runtime Data ──
+data/
+*.pem
+*.key
+
+# ── Local Databases ──
+*.db
+*.db-wal
+*.db-shm
+
+# ── Logs & OS Files ──
+*.log
+.DS_Store
+Thumbs.db

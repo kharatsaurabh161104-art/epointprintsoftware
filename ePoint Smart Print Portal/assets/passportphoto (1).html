@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<script>
+(function() {
+  try {
+    if (localStorage.getItem('op_theme') === 'light') {
+      document.documentElement.setAttribute('data-theme', 'light');
+    }
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Onpoint Services — Passport Photo Editor</title>
+<link rel="icon" type="image/png" href="logo.jpeg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+:root {
+  --navy:         #080f1e;
+  --navy-mid:     #0d1f3c;
+  --navy-light:   #162d54;
+  --gold:         #c9a84c;
+  --gold-light:   #e8c96a;
+  --gold-pale:    #f5e8c0;
+  --white:        #ffffff;
+  --heading:      #ffffff;
+  --text-main:    #dde5f8;
+  --text-muted:   #7a93c0;
+  --text-dim:     #4a608a;
+  --success:      #2ecc82;
+  --danger:       #e05c5c;
+  --glass:        rgba(255,255,255,0.04);
+  --glass-border: rgba(201,168,76,0.18);
+  --radius-xl:    20px;
+  --radius-lg:    14px;
+  --radius-md:    9px;
+  --radius-sm:    6px;
+
+  --header-bg:      rgba(8,15,30,0.75);
+  --workspace-bg:   rgba(8,15,30,0.5);
+  --preview-bg:     rgba(8,15,30,0.3);
+  --glow-1:         rgba(22,45,84,0.95);
+  --glow-2:         rgba(201,168,76,0.07);
+  --glow-3:         rgba(13,31,60,0.8);
+  --dot-pattern:    rgba(201,168,76,0.07);
+  --surf-1:         rgba(255,255,255,0.025);
+  --surf-2:         rgba(255,255,255,0.035);
+  --surf-3:         rgba(255,255,255,0.05);
+  --surf-3-hover:   rgba(255,255,255,0.1);
+  --bord-1:         rgba(255,255,255,0.08);
+  --bord-1-hover:   rgba(255,255,255,0.16);
+  --select-option-bg:   #0d1f3c;
+  --accent-blue-text:   #90beff;
+  --accent-blue-text-2: #a8ccff;
+  --scrollbar-thumb:       rgba(201,168,76,0.2);
+  --scrollbar-thumb-hover: rgba(201,168,76,0.4);
+}
+
+:root[data-theme="light"] {
+  --navy:         #f5f7fc;
+  --navy-mid:     #ffffff;
+  --navy-light:   #eef1f8;
+  --gold:         #a67c1f;
+  --gold-light:   #8a6416;
+  --gold-pale:    #fff6e1;
+  --white:        #ffffff;
+  --heading:      #131d2f;
+  --text-main:    #202a3d;
+  --text-muted:   #5c6785;
+  --text-dim:     #8590ac;
+  --success:      #1e9c60;
+  --danger:       #cf4646;
+  --glass:        rgba(19,29,47,0.035);
+  --glass-border: rgba(166,124,31,0.28);
+
+  --header-bg:      rgba(255,255,255,0.82);
+  --workspace-bg:   rgba(255,255,255,0.6);
+  --preview-bg:     rgba(228,232,242,0.65);
+  --glow-1:         rgba(201,168,76,0.1);
+  --glow-2:         rgba(201,168,76,0.07);
+  --glow-3:         rgba(214,221,240,0.65);
+  --dot-pattern:    rgba(166,124,31,0.09);
+  --surf-1:         rgba(19,29,47,0.025);
+  --surf-2:         rgba(19,29,47,0.035);
+  --surf-3:         rgba(19,29,47,0.05);
+  --surf-3-hover:   rgba(19,29,47,0.09);
+  --bord-1:         rgba(19,29,47,0.13);
+  --bord-1-hover:   rgba(19,29,47,0.22);
+  --select-option-bg:   #ffffff;
+  --accent-blue-text:   #1c5fc9;
+  --accent-blue-text-2: #17509e;
+  --scrollbar-thumb:       rgba(166,124,31,0.25);
+  --scrollbar-thumb-hover: rgba(166,124,31,0.45);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--navy);
+  color: var(--text-main);
+  min-height: 100vh;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+body,
+.top-header,
+.workspace,
+.preview-pane,
+.section,
+.panel,
+.type-tab,
+.pancard-opt label,
+.crop-btn,
+.btn-tool,
+.btn-cancel,
+.action-btn,
+select,
+input[type="file"],
+.crop-modal-content,
+.rate-card,
+.history-item {
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 90% 55% at 5% 0%,  var(--glow-1) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 50% at 95% 95%, var(--glow-2) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 60% at 50% 40%, var(--glow-3) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+body::after {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background-image: radial-gradient(var(--dot-pattern) 1px, transparent 1px);
+  background-size: 36px 36px;
+  pointer-events: none;
+}
+
+.top-header {
+  position: relative; z-index: 10;
+  background: var(--header-bg);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(201,168,76,0.1);
+  padding: 18px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(201,168,76,0.1);
+  border: 1px solid rgba(201,168,76,0.28);
+  border-radius: 30px;
+  padding: 5px 14px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.header-title h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--heading);
+}
+
+.header-title h1 em {
+  font-style: normal;
+  color: var(--gold);
+}
+
+.header-title .tagline {
+  color: var(--text-dim);
+  font-size: 11px;
+  margin-top: 2px;
+  font-weight: 400;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 30px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid;
+  transition: all 0.22s ease;
+  letter-spacing: 0.2px;
+}
+
+.action-btn.gold {
+  background: rgba(201,168,76,0.1);
+  border-color: rgba(201,168,76,0.35);
+  color: var(--gold-light);
+}
+.action-btn.gold:hover {
+  background: rgba(201,168,76,0.2);
+  border-color: var(--gold);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(201,168,76,0.15);
+}
+
+.action-btn.slate {
+  background: var(--surf-3);
+  border-color: var(--bord-1);
+  color: var(--text-muted);
+}
+.action-btn.slate:hover {
+  background: var(--surf-3-hover);
+  border-color: var(--bord-1-hover);
+  transform: translateY(-2px);
+}
+
+.main-container {
+  position: relative; z-index: 1;
+  flex: 1;
+  display: flex;
+  gap: 0;
+  min-height: 0;
+}
+
+.workspace {
+  width: 420px;
+  background: var(--workspace-bg);
+  border-right: 1px solid rgba(201,168,76,0.15);
+  overflow-y: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.workspace::-webkit-scrollbar { width: 6px; }
+.workspace::-webkit-scrollbar-track { background: transparent; }
+.workspace::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 4px; }
+.workspace::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }
+
+.section {
+  background: var(--surf-1);
+  border: 1px solid rgba(201,168,76,0.15);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  backdrop-filter: blur(12px);
+}
+
+.hidden { display: none !important; }
+
+.section-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 14px;
+  color: var(--gold-light);
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(201,168,76,0.1);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.control-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 8px;
+}
+
+select, input[type="file"] {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--bord-1);
+  background: var(--surf-3);
+  color: var(--text-main);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  margin-bottom: 12px;
+}
+
+select:focus { border-color: rgba(201,168,76,0.45); }
+select option { background: var(--select-option-bg); color: var(--text-main); }
+
+#dropZone {
+  border: 1.5px dashed rgba(201,168,76,0.3);
+  padding: 30px 20px;
+  text-align: center;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  background: rgba(201,168,76,0.02);
+  position: relative;
+  transition: all 0.3s ease;
+}
+
+#dropZone:hover {
+  border-color: rgba(201,168,76,0.6);
+  background: rgba(201,168,76,0.05);
+}
+
+.upload-icon { font-size: 32px; display: block; margin-bottom: 8px; }
+
+#dropZone p {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-main);
+  margin-bottom: 4px;
+}
+
+#dropZone .sub { font-size: 11px; color: var(--text-dim); }
+
+.browse-chip {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 6px 16px;
+  border-radius: 25px;
+  background: rgba(201,168,76,0.1);
+  border: 1px solid rgba(201,168,76,0.28);
+  color: var(--gold-light);
+  font-size: 12px;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+
+#dropZone:hover .browse-chip {
+  background: rgba(201,168,76,0.18);
+  border-color: var(--gold);
+}
+
+#dropZone input[type="file"] {
+  position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+  margin: 0;
+}
+
+#preview {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.thumb-container {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.thumb { position: relative; display: inline-block; }
+
+.thumb img {
+  width: 70px; height: 70px;
+  object-fit: cover;
+  border: 2px solid var(--bord-1);
+  cursor: pointer;
+  border-radius: var(--radius-md);
+  transition: all 0.22s;
+  display: block;
+}
+
+.thumb img:hover { transform: scale(1.08); border-color: rgba(201,168,76,0.5); }
+.thumb img.active { border-color: var(--gold); box-shadow: 0 0 12px rgba(201,168,76,0.35); }
+
+.thumb-order {
+  font-size: 10px;
+  color: var(--text-dim);
+  font-weight: 700;
+}
+
+.thumb-qty-selector {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(201,168,76,0.08);
+  border: 1px solid rgba(201,168,76,0.2);
+  border-radius: 4px;
+  padding: 4px 6px;
+}
+
+.thumb-qty-selector label {
+  font-size: 10px;
+  color: var(--text-dim);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.thumb-qty-selector select {
+  width: 50px;
+  padding: 3px 4px;
+  border: 1px solid var(--bord-1);
+  border-radius: 3px;
+  background: var(--surf-3);
+  color: var(--text-main);
+  font-size: 11px;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' stroke='%237a93c0' stroke-width='1' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 2px center;
+  padding-right: 16px;
+}
+
+.thumb-qty-selector select:focus {
+  outline: none;
+  border-color: rgba(201,168,76,0.4);
+  background-color: var(--surf-3-hover);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' stroke='%23c9a84c' stroke-width='1' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.thumb-qty-selector select option {
+  background: var(--select-option-bg);
+  color: var(--text-main);
+  padding: 4px 8px;
+}
+
+.deleteBtn {
+  position: absolute; top: -6px; right: -6px;
+  background: var(--danger); color: white;
+  border: none; font-size: 10px; font-weight: 700;
+  cursor: pointer; border-radius: 50%;
+  width: 18px; height: 18px; padding: 0;
+  line-height: 18px; text-align: center;
+  font-family: 'DM Sans', sans-serif;
+  transition: transform 0.15s;
+  box-shadow: none;
+}
+.deleteBtn:hover { transform: scale(1.2); background: #c0392b; }
+
+.type-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.type-tab {
+  flex: 1;
+  min-width: 100px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--bord-1);
+  background: var(--surf-2);
+  color: var(--text-muted);
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.tab-icon { font-size: 18px; }
+.tab-name { font-weight: 600; color: var(--text-main); font-size: 12px; }
+.tab-desc { font-size: 10px; color: var(--text-dim); }
+
+.type-tab.selected {
+  border-color: rgba(201,168,76,0.5);
+  background: rgba(201,168,76,0.08);
+  box-shadow: 0 0 16px rgba(201,168,76,0.08);
+}
+
+.type-tab.selected .tab-name { color: var(--gold-light); }
+.type-tab:hover:not(.selected) { border-color: var(--bord-1-hover); }
+
+.pancard-options { display: flex; gap: 10px; flex-direction: column; }
+
+.pancard-opt { position: relative; }
+.pancard-opt input[type="radio"] { position: absolute; opacity: 0; width: 0; height: 0; }
+
+.pancard-opt label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--bord-1);
+  background: var(--surf-2);
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 12px;
+}
+
+.opt-name { font-weight: 600; color: var(--text-main); }
+.opt-desc { font-size: 10px; color: var(--text-dim); }
+.opt-badge {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: rgba(46,204,130,0.1);
+  border: 1px solid rgba(46,204,130,0.2);
+  color: var(--success);
+  font-size: 10px;
+  font-weight: 600;
+  width: fit-content;
+}
+
+.pancard-opt input:checked + label {
+  border-color: var(--gold);
+  background: rgba(201,168,76,0.08);
+}
+.pancard-opt input:checked + label .opt-name { color: var(--gold-light); }
+.pancard-opt label:hover { border-color: rgba(201,168,76,0.28); }
+
+.crop-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.crop-btn {
+  padding: 8px 10px;
+  background: var(--surf-3);
+  border: 1px solid var(--bord-1);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  transition: all 0.2s;
+}
+
+.crop-btn:hover {
+  background: var(--surf-3-hover);
+  color: var(--text-main);
+}
+
+.adj-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  transition: all 0.2s;
+  padding: 8px 12px;
+  background: rgba(45,126,247,0.15);
+  border: 1px solid rgba(45,126,247,0.28);
+  color: var(--accent-blue-text);
+  width: 100%;
+}
+
+button:hover {
+  background: rgba(45,126,247,0.26);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(45,126,247,0.12);
+}
+
+.btn-tool {
+  background: var(--surf-3);
+  border: 1px solid var(--bord-1);
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.btn-tool:hover {
+  background: var(--surf-3-hover);
+  color: var(--text-main);
+  box-shadow: none;
+}
+
+.btn-apply {
+  background: rgba(46,204,130,0.14);
+  border: 1px solid rgba(46,204,130,0.32);
+  color: var(--success);
+  width: 100%;
+}
+.btn-apply:hover { background: rgba(46,204,130,0.24); }
+
+.btn-cancel {
+  background: var(--surf-3);
+  border: 1px solid var(--bord-1);
+  color: var(--text-muted);
+  width: 100%;
+}
+.btn-cancel:hover { background: var(--surf-3-hover); }
+
+.btn-row {
+  display: flex;
+  gap: 8px;
+  flex-direction: column;
+}
+
+.btn-pdf {
+  padding: 10px 16px;
+  font-size: 13px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgba(45,126,247,0.18), rgba(45,126,247,0.06));
+  border: 1px solid rgba(45,126,247,0.35);
+  color: var(--accent-blue-text-2);
+}
+.btn-pdf:hover {
+  background: linear-gradient(135deg, rgba(45,126,247,0.28), rgba(45,126,247,0.12));
+  box-shadow: 0 6px 16px rgba(45,126,247,0.15);
+}
+
+.btn-jpeg {
+  padding: 10px 16px;
+  font-size: 13px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgba(201,168,76,0.18), rgba(201,168,76,0.06));
+  border: 1px solid rgba(201,168,76,0.35);
+  color: var(--gold-light);
+}
+.btn-jpeg:hover {
+  background: linear-gradient(135deg, rgba(201,168,76,0.28), rgba(201,168,76,0.12));
+  box-shadow: 0 6px 16px rgba(201,168,76,0.15);
+}
+
+.preview-pane {
+  flex: 1;
+  background: var(--preview-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.preview-label {
+  position: absolute;
+  top: 20px;
+  left: 40px;
+  font-size: 12px;
+  color: var(--text-dim);
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.preview-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  max-width: 500px;
+  max-height: 600px;
+}
+
+#canvasPreview {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  border: 1px solid rgba(201,168,76,0.2);
+}
+
+.preview-empty {
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.preview-empty-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.6;
+}
+
+.crop-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.8);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+
+.crop-modal.active {
+  display: flex;
+}
+
+.crop-modal-content {
+  background: var(--navy-mid);
+  border: 1px solid rgba(201,168,76,0.2);
+  border-radius: var(--radius-xl);
+  padding: 24px;
+  max-width: 600px;
+  width: 90%;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.crop-modal-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  color: var(--gold-light);
+  margin-bottom: 16px;
+}
+
+#cropImage {
+  max-width: 100%;
+  max-height: 400px;
+  border-radius: var(--radius-lg);
+  margin-bottom: 16px;
+}
+
+.crop-action-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.crop-action-buttons button {
+  width: auto;
+  padding: 10px 16px;
+  font-size: 13px;
+}
+
+.panel {
+  display: none;
+  background: var(--surf-1);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  backdrop-filter: blur(16px);
+  max-height: 500px;
+  overflow-y: auto;
+  position: fixed;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 90%;
+  max-width: 600px;
+  z-index: 200;
+  animation: slideUp 0.3s ease;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+}
+
+.panel.active { display: block; }
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateX(-50%) translateY(20px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+.panel-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 16px;
+  color: var(--gold-light);
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(201,168,76,0.15);
+}
+
+.rate-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.rate-card {
+  background: var(--surf-1);
+  border: 1px solid rgba(201,168,76,0.13);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.rate-card-header {
+  background: rgba(201,168,76,0.1);
+  color: var(--gold-light);
+  padding: 8px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  border-bottom: 1px solid rgba(201,168,76,0.12);
+}
+
+.rate-card table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.rate-card table th {
+  background: var(--surf-2);
+  color: var(--text-dim);
+  padding: 6px 10px;
+  text-align: left;
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.rate-card table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--surf-2);
+  color: var(--text-main);
+}
+.rate-price { color: var(--success); font-weight: 600; }
+
+.instructions-box {
+  background: rgba(201,168,76,0.05);
+  border: 1px solid rgba(201,168,76,0.15);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  margin-top: 12px;
+}
+
+.instructions-box h4 {
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.instructions-box ol {
+  padding-left: 18px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.instructions-box ol li::marker { color: var(--gold); }
+
+.close-panel-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 24px;
+  cursor: pointer;
+  width: auto;
+  padding: 0;
+  line-height: 1;
+  transition: color 0.2s;
+}
+
+.close-panel-btn:hover { color: var(--heading); }
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surf-1);
+  border: 1px solid var(--bord-1);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  font-size: 12px;
+}
+
+.history-thumb {
+  width: 40px; height: 40px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.history-meta { flex: 1; }
+.h-size { font-weight: 600; color: var(--text-main); }
+.h-date { font-size: 10px; color: var(--text-dim); margin-top: 1px; }
+
+.history-delete {
+  background: rgba(224,92,92,0.09);
+  color: #e05c5c;
+  border: 1px solid rgba(224,92,92,0.22);
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  cursor: pointer;
+  width: auto;
+  transition: background 0.2s;
+}
+.history-delete:hover { background: rgba(224,92,92,0.18); box-shadow: none; }
+
+@media (max-width: 1024px) {
+  .workspace { width: 360px; padding: 18px; }
+  .preview-pane { padding: 24px; }
+}
+
+@media (max-width: 768px) {
+  .main-container { flex-direction: column; }
+  .workspace { width: 100%; border-right: none; border-bottom: 1px solid rgba(201,168,76,0.15); max-height: 50vh; }
+  .preview-pane { padding: 20px; }
+}
+</style>
+</head>
+<body>
+
+<div class="top-header">
+  <div class="header-left">
+    <div class="brand-badge">✦ Onpoint Services ✦</div>
+    <div class="header-title">
+      <h1>Passport <em>Photo</em> Editor</h1>
+      <p class="tagline">Professional photos — cropped, adjusted & print‑ready</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="action-btn slate" id="themeToggleBtn" onclick="toggleTheme()">☀️ Light</button>
+    <button class="action-btn gold" onclick="toggleInfo()">📌 Info</button>
+    <button class="action-btn slate" onclick="toggleHistory()">🗂 History</button>
+  </div>
+</div>
+
+<div class="main-container">
+
+  <div class="workspace">
+    
+    <div class="section">
+      <div class="section-title">📋 Type</div>
+      <select id="type" style="display:none" onchange="updateTypeUI()">
+        <option value="passport">Passport Photos</option>
+        <option value="pancard">Pan Card</option>
+      </select>
+      <div class="type-tabs">
+        <button class="type-tab selected" onclick="setType('passport', this)">
+          <span class="tab-icon">📕</span>
+          <div>
+            <span class="tab-name">Passport</span>
+            <span class="tab-desc">3×3.7 · 3.5×4.5</span>
+          </div>
+        </button>
+        <button class="type-tab" onclick="setType('pancard', this)">
+          <span class="tab-icon">🆔</span>
+          <div>
+            <span class="tab-name">PAN Card</span>
+            <span class="tab-desc">Photo / Signature</span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">📷 Upload Photos</div>
+      <div id="dropZone">
+        <span class="upload-icon">📷</span>
+        <p>Drag & Drop</p>
+        <span class="sub">or</span>
+        <span class="browse-chip">Browse</span>
+        <input type="file" id="upload" multiple accept="image/*">
+      </div>
+      <button onclick="clearAllPhotos()" style="width: 100%; margin-top: 10px; background: rgba(224,92,92,0.09); border: 1px solid rgba(224,92,92,0.22); color: #e05c5c;">✕ Clear All</button>
+      <div id="preview"></div>
+    </div>
+
+    <div class="section" id="passportSizeStep">
+      <div class="section-title">📏 Size</div>
+      <label class="control-label">Photo Size</label>
+      <select id="ratio">
+        <option value="30x37">3 × 3.7 cm</option>
+        <option value="35x45">3.5 × 4.5 cm</option>
+        <option value="51x51">2 × 2 inch</option>
+      </select>
+    </div>
+
+    <div class="section hidden" id="pancardTypeStep">
+      <div class="section-title">🆔 PAN Type</div>
+      <div class="pancard-options">
+        <div class="pancard-opt">
+          <input type="radio" id="pancardPhoto" name="pancardType" value="photo" checked onchange="updatePancardType()">
+          <label for="pancardPhoto">
+            <span class="opt-name">📸 Photo</span>
+            <span class="opt-desc">2.5 × 3.5 cm</span>
+            <span class="opt-badge">≤ 18 KB</span>
+          </label>
+        </div>
+        <div class="pancard-opt">
+          <input type="radio" id="pancardSignature" name="pancardType" value="signature" onchange="updatePancardType()">
+          <label for="pancardSignature">
+            <span class="opt-name">✍️ Signature</span>
+            <span class="opt-desc">4.5 × 2 cm</span>
+            <span class="opt-badge">≤ 9 KB</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">✂️ Crop</div>
+      <button onclick="openCrop()" style="width: 100%;">Open Crop Tool</button>
+      <div class="crop-controls">
+        <button class="crop-btn" onclick="rotateCrop(90)">↻ Rotate</button>
+        <button class="crop-btn" onclick="flipCropH()">↔️ Flip H</button>
+        <button class="crop-btn" onclick="flipCropV()">↕️ Flip V</button>
+        <button class="crop-btn" onclick="zoomIn()">🔍 +</button>
+        <button class="crop-btn" onclick="zoomOut()">🔍 −</button>
+        <button class="crop-btn" onclick="resetCrop()">↺ Reset</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">⚙️ Adjust</div>
+      <div class="adj-grid">
+        <button class="btn-tool" onclick="brightness(20)">☀️ Bright</button>
+        <button class="btn-tool" onclick="brightness(-20)">🌑 Dark</button>
+        <button class="btn-tool" onclick="contrast(20)">⬆ Contrast</button>
+        <button class="btn-tool" onclick="contrast(-20)">⬇ Contrast</button>
+        <button class="btn-tool" onclick="setBG('white')">⬜ White</button>
+        <button class="btn-tool" onclick="setBG('blue')">🟦 Blue</button>
+        <button class="btn-tool" style="grid-column: span 2;" onclick="resetImage()">↺ Reset All</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">📥 Download</div>
+      <div class="btn-row">
+        <button class="btn-pdf" onclick="generatePDF()">📄 PDF</button>
+        <button class="btn-jpeg" onclick="downloadJPEG()">⬇ JPEG</button>
+      </div>
+      <div class="btn-row" id="pancardDownload" style="display:none;">
+        <button class="btn-jpeg" onclick="downloadPancardJPEG()">⬇ JPEG</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="preview-pane">
+    <div class="preview-label">Live Preview</div>
+    <div class="preview-container">
+      <canvas id="canvasPreview" width="400" height="500"></canvas>
+      <div class="preview-empty" style="display:none;">
+        <div class="preview-empty-icon">📷</div>
+        <p>Upload a photo to see preview</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="crop-modal" id="cropModal">
+  <div class="crop-modal-content">
+    <div class="crop-modal-title">Crop Photo</div>
+    <img id="cropImage" alt="Photo to crop">
+    <div class="crop-action-buttons">
+      <button class="btn-apply" onclick="applyCrop()">✓ Apply</button>
+      <button class="btn-cancel" onclick="closeCrop()">✕ Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="infoPanel">
+  <button class="close-panel-btn" onclick="toggleInfo()">✕</button>
+  <div class="panel-title">📋 Rate Chart</div>
+  <div class="rate-grid">
+    <div class="rate-card">
+      <div class="rate-card-header">3 × 3.7 cm</div>
+      <table>
+        <tr><th>Price</th><th>Copies</th></tr>
+        <tr><td class="rate-price">₹50</td><td>6</td></tr>
+        <tr><td class="rate-price">₹80</td><td>12</td></tr>
+        <tr><td class="rate-price">₹100</td><td>18</td></tr>
+        <tr><td class="rate-price">₹150</td><td>42</td></tr>
+      </table>
+    </div>
+    <div class="rate-card">
+      <div class="rate-card-header">3.5 × 4.5 cm</div>
+      <table>
+        <tr><th>Price</th><th>Copies</th></tr>
+        <tr><td class="rate-price">₹50</td><td>4/8</td></tr>
+        <tr><td class="rate-price">₹100</td><td>16</td></tr>
+        <tr><td class="rate-price">₹150</td><td>28</td></tr>
+      </table>
+    </div>
+    <div class="rate-card">
+      <div class="rate-card-header">2 × 2 inch</div>
+      <table>
+        <tr><th>Price</th><th>Copies</th></tr>
+        <tr><td class="rate-price">₹80</td><td>6</td></tr>
+        <tr><td class="rate-price">₹150</td><td>15</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="instructions-box">
+    <h4>📝 How to Use</h4>
+    <ol>
+      <li>Select Type — Passport or PAN Card</li>
+      <li>Upload photos — shown in selection order (#1, #2, #3...)</li>
+      <li>Set quantity for each photo using the input below thumbnail</li>
+      <li>Select Size (Passport) or Photo/Signature (PAN Card)</li>
+      <li>Crop with advanced controls (rotate, flip, zoom)</li>
+      <li>Adjust brightness, contrast, background</li>
+      <li>Generate PDF or download JPEG</li>
+    </ol>
+  </div>
+</div>
+
+<div class="panel" id="historyPanel">
+  <button class="close-panel-btn" onclick="toggleHistory()">✕</button>
+  <div class="panel-title">🗂 History</div>
+  <div id="historyList"></div>
+</div>
+
+<script>
+const { jsPDF } = window.jspdf;
+
+/* ════════ THEME ════════ */
+function applyTheme(theme) {
+  const btn = document.getElementById("themeToggleBtn");
+  if (theme === "light") {
+    document.documentElement.setAttribute("data-theme", "light");
+    if (btn) btn.innerHTML = "🌙 Dark";
+  } else {
+    document.documentElement.removeAttribute("data-theme");
+    if (btn) btn.innerHTML = "☀️ Light";
+  }
+  try { localStorage.setItem("op_theme", theme); } catch(e) {}
+}
+
+function toggleTheme() {
+  const isLight = document.documentElement.getAttribute("data-theme") === "light";
+  applyTheme(isLight ? "dark" : "light");
+}
+
+function initTheme() {
+  let saved = "dark";
+  try { saved = localStorage.getItem("op_theme") || "dark"; } catch(e) {}
+  applyTheme(saved);
+}
+
+initTheme();
+
+/* ════════ HISTORY ════════ */
+function getHistory() { return JSON.parse(localStorage.getItem("op_history") || "[]"); }
+function saveHistory(h) { localStorage.setItem("op_history", JSON.stringify(h)); }
+
+function addHistoryEntry(thumb, size) {
+  const h = getHistory();
+  h.unshift({ id: Date.now(), thumb, size, date: new Date().toLocaleString() });
+  try { saveHistory(h); } catch(e) {
+    while (h.length > 1) { h.pop(); try { saveHistory(h); break; } catch(e2) {} }
+  }
+  renderHistory();
+}
+
+function deleteHistoryEntry(id) { saveHistory(getHistory().filter(h => h.id !== id)); renderHistory(); }
+
+function clearHistory() {
+  if (!confirm("Clear all history?")) return;
+  saveHistory([]); renderHistory();
+}
+
+function toggleInfo() { document.getElementById("infoPanel").classList.toggle("active"); }
+function toggleHistory() { document.getElementById("historyPanel").classList.toggle("active"); }
+
+function renderHistory() {
+  const history = getHistory();
+  const container = document.getElementById("historyList");
+  container.innerHTML = "";
+  if (!history.length) {
+    container.innerHTML = '<p style="color: var(--text-dim); font-size: 12px; text-align: center; padding: 20px;">No history yet</p>';
+    return;
+  }
+  const list = document.createElement("div");
+  list.className = "history-list";
+  history.forEach(entry => {
+    const item = document.createElement("div");
+    item.className = "history-item";
+    if (entry.thumb) {
+      const img = document.createElement("img");
+      img.src = entry.thumb; img.className = "history-thumb";
+      item.appendChild(img);
+    }
+    const meta = document.createElement("div");
+    meta.className = "history-meta";
+    meta.innerHTML = `<div class="h-size">${entry.size}</div><div class="h-date">${entry.date}</div>`;
+    item.appendChild(meta);
+    const del = document.createElement("button");
+    del.className = "history-delete"; del.textContent = "Delete";
+    del.onclick = () => deleteHistoryEntry(entry.id);
+    item.appendChild(del);
+    list.appendChild(item);
+  });
+  container.appendChild(list);
+  const clr = document.createElement("button");
+  clr.style.marginTop = "12px";
+  clr.textContent = "Clear All";
+  clr.onclick = clearHistory;
+  container.appendChild(clr);
+}
+
+renderHistory();
+
+/* ════════ EDITOR STATE ════════ */
+let images = [], currentIndex = 0, cropper;
+let currentType = "passport", currentPancardType = "photo";
+let selectionOrder = [];
+let photoQuantities = {};
+
+// ── ULTRA HIGH QUALITY CANVAS SETUP ──
+// Use 600 DPI: 600 pixels per inch = 600/25.4 pixels per mm
+// This doubles the pixel density vs 300dpi, giving printers far more data to work with.
+const MM_TO_PX = 600 / 25.4;
+
+let canvas = document.createElement("canvas");
+let ctx = canvas.getContext("2d");
+// Enable maximum image smoothing quality on the working canvas
+ctx.imageSmoothingEnabled = true;
+ctx.imageSmoothingQuality = "high";
+
+let originalImg = new Image();
+let canvasPreview = document.getElementById("canvasPreview");
+let ctxPreview = canvasPreview.getContext("2d");
+ctxPreview.imageSmoothingEnabled = true;
+ctxPreview.imageSmoothingQuality = "high";
+
+const sizes = {
+  "30x37":             { w: 30,   h: 37   },
+  "35x45":             { w: 35,   h: 45   },
+  "51x51":             { w: 51,   h: 51   },
+  "pancard_photo":     { w: 25,   h: 35   },
+  "pancard_signature": { w: 45,   h: 20   }
+};
+
+const quantityOptions = {
+  "30x37":  [1, 3, 6, 12, 18, 42],
+  "35x45":  [1, 4, 8, 12, 16, 28],
+  "51x51":  [1, 6, 15]
+};
+
+function setType(type, el) {
+  document.querySelectorAll('.type-tab').forEach(t => t.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('type').value = type;
+  updateTypeUI();
+}
+
+function updateTypeUI() {
+  currentType = document.getElementById("type").value;
+  const pass = document.getElementById("passportSizeStep");
+  const pan  = document.getElementById("pancardTypeStep");
+  const pdfBtn = document.querySelector(".btn-pdf");
+  const jpegBtn = document.querySelector(".btn-jpeg");
+  const pancardDl = document.getElementById("pancardDownload");
+  
+  if (currentType === "passport") {
+    pass.classList.remove("hidden"); pan.classList.add("hidden");
+    pdfBtn.style.display = "flex"; jpegBtn.style.display = "flex";
+    pancardDl.style.display = "none";
+  } else {
+    pass.classList.add("hidden");  pan.classList.remove("hidden");
+    pdfBtn.style.display = "none"; jpegBtn.style.display = "none";
+    pancardDl.style.display = "flex";
+    updatePancardType();
+  }
+}
+
+function updatePancardType() {
+  currentPancardType = document.querySelector('input[name="pancardType"]:checked').value;
+}
+
+document.getElementById("ratio").onchange = function() {
+  updateTypeUI();
+  const ratio = this.value;
+  const options = quantityOptions[ratio] || [1, 3, 6, 12, 18, 42];
+  
+  selectionOrder.forEach(idx => {
+    const select = document.getElementById(`qty_${idx}`);
+    if (select) {
+      const currentValue = parseInt(select.value);
+      select.innerHTML = '';
+      options.forEach(val => {
+        const opt = document.createElement("option");
+        opt.value = val.toString();
+        opt.textContent = val.toString();
+        select.appendChild(opt);
+      });
+      if (options.includes(currentValue)) {
+        select.value = currentValue.toString();
+        photoQuantities[`photo_${idx}`] = currentValue;
+      } else {
+        select.value = options[0].toString();
+        photoQuantities[`photo_${idx}`] = options[0];
+      }
+    }
+  });
+};
+updateTypeUI();
+
+/* ── Drag & Drop ── */
+const dropZone = document.getElementById("dropZone");
+const fileInput = document.getElementById("upload");
+
+dropZone.addEventListener("dragover", e => {
+  e.preventDefault();
+  dropZone.style.borderColor = "rgba(201,168,76,0.6)";
+  dropZone.style.background = "rgba(201,168,76,0.08)";
+});
+dropZone.addEventListener("dragleave", () => {
+  dropZone.style.borderColor = "rgba(201,168,76,0.3)";
+  dropZone.style.background = "rgba(201,168,76,0.02)";
+});
+dropZone.addEventListener("drop", e => {
+  e.preventDefault();
+  fileInput.files = e.dataTransfer.files;
+  fileInput.dispatchEvent(new Event("change"));
+  dropZone.style.borderColor = "rgba(201,168,76,0.3)";
+  dropZone.style.background = "rgba(201,168,76,0.02)";
+});
+
+/* ══════ CLEAR ══════ */
+function clearAllPhotos() {
+  if (!images.length) return;
+  if (!confirm("Clear all photos? This action cannot be undone.")) return;
+  images = [];
+  selectionOrder = [];
+  photoQuantities = {};
+  currentIndex = 0;
+  document.getElementById("preview").innerHTML = "";
+  const previewEmpty = document.querySelector(".preview-empty");
+  if (previewEmpty) previewEmpty.style.display = "flex";
+  const ctxP = canvasPreview.getContext("2d");
+  ctxP.clearRect(0, 0, canvasPreview.width, canvasPreview.height);
+  document.getElementById("upload").value = "";
+}
+
+/* ══════ FILE INPUT ══════ */
+fileInput.onchange = function(e) {
+  const startIndex = images.length;
+  const preview = document.getElementById("preview");
+  const files = e.target.files;
+  
+  for (let i = 0; i < files.length; i++) {
+    const reader = new FileReader();
+    (function(index) {
+      reader.onload = function(ev) {
+        let img = new Image();
+        img.onload = function() {
+          images[index] = img;
+          if (!((`photo_${index}`) in photoQuantities)) {
+            photoQuantities[`photo_${index}`] = 1;
+          }
+          if (!selectionOrder.includes(index)) {
+            selectionOrder.push(index);
+          }
+          renderPhotoThumbnail(index, preview);
+          if (index === startIndex) {
+            originalImg = img;
+            currentIndex = index;
+            drawCanvas();
+            updatePreview();
+          }
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(files[i]);
+    })(startIndex + i);
+  }
+};
+
+function renderPhotoThumbnail(index, preview) {
+  if (document.getElementById(`thumb-${index}`)) return;
+  
+  const orderInSequence = selectionOrder.filter(i => i <= index).length;
+  const wrapper = document.createElement("div");
+  wrapper.className = "thumb-container";
+  wrapper.id = `thumb-${index}`;
+  
+  const thumbDiv = document.createElement("div");
+  thumbDiv.className = "thumb";
+  
+  const thumb = document.createElement("img");
+  thumb.src = images[index].src;
+  thumb.onclick = function() {
+    currentIndex = index;
+    originalImg = images[index];
+    document.querySelectorAll("#preview img").forEach(x => x.classList.remove("active"));
+    thumb.classList.add("active");
+    drawCanvas();
+    updatePreview();
+  };
+  
+  const deleteBtn = document.createElement("button");
+  deleteBtn.innerText = "✕";
+  deleteBtn.className = "deleteBtn";
+  deleteBtn.onclick = function(ev) {
+    ev.stopPropagation();
+    images.splice(index, 1);
+    selectionOrder = selectionOrder.filter(i => i !== index);
+    delete photoQuantities[`photo_${index}`];
+    wrapper.remove();
+  };
+  
+  thumbDiv.appendChild(thumb);
+  thumbDiv.appendChild(deleteBtn);
+  wrapper.appendChild(thumbDiv);
+  
+  const orderLabel = document.createElement("div");
+  orderLabel.className = "thumb-order";
+  orderLabel.textContent = `#${orderInSequence}`;
+  wrapper.appendChild(orderLabel);
+  
+  const qtyContainer = document.createElement("div");
+  qtyContainer.className = "thumb-qty-selector";
+  
+  const label = document.createElement("label");
+  label.textContent = "Qty:";
+  qtyContainer.appendChild(label);
+  
+  const select = document.createElement("select");
+  select.id = `qty_${index}`;
+  
+  const ratio = document.getElementById("ratio")?.value || "30x37";
+  const options = quantityOptions[ratio] || [1, 3, 6, 12, 18, 42];
+  
+  options.forEach(val => {
+    const opt = document.createElement("option");
+    opt.value = val.toString();
+    opt.textContent = val.toString();
+    select.appendChild(opt);
+  });
+  
+  if (!photoQuantities[`photo_${index}`]) {
+    photoQuantities[`photo_${index}`] = options[0];
+  }
+  select.value = photoQuantities[`photo_${index}`].toString();
+  
+  select.onchange = function() {
+    photoQuantities[`photo_${index}`] = parseInt(this.value);
+  };
+  
+  qtyContainer.appendChild(select);
+  wrapper.appendChild(qtyContainer);
+  preview.appendChild(wrapper);
+}
+
+/* ════════ HIGH QUALITY CANVAS DRAW ════════ */
+function getCanvasDimensions() {
+  let w, h;
+  if (currentType === "passport") {
+    const r = document.getElementById("ratio").value;
+    w = sizes[r].w; h = sizes[r].h;
+  } else {
+    const k = currentPancardType === "photo" ? "pancard_photo" : "pancard_signature";
+    w = sizes[k].w; h = sizes[k].h;
+  }
+  return { w, h };
+}
+
+function drawCanvas() {
+  const { w, h } = getCanvasDimensions();
+  // ── FIX 1: Always use full 300dpi pixel dimensions for the working canvas
+  canvas.width  = Math.round(w * MM_TO_PX);
+  canvas.height = Math.round(h * MM_TO_PX);
+
+  // ── FIX 2: Re-apply smoothing after resize (canvas resize resets context state)
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // ── FIX 3: Draw the original image at native resolution, letting the browser
+  //    downsample with high-quality bicubic filtering rather than nearest-neighbour.
+  //    This preserves all original pixel data.
+  ctx.drawImage(originalImg, 0, 0, canvas.width, canvas.height);
+}
+
+function updatePreview() {
+  // Preview canvas is display-only at 400×500px — no quality loss here
+  ctxPreview.imageSmoothingEnabled = true;
+  ctxPreview.imageSmoothingQuality = "high";
+
+  drawCanvas();
+  const sourceAspect = canvas.width / canvas.height;
+  const targetAspect = 400 / 500;
+
+  let srcWidth  = canvas.width;
+  let srcHeight = canvas.height;
+
+  if (sourceAspect > targetAspect) {
+    srcWidth = canvas.height * targetAspect;
+  } else {
+    srcHeight = canvas.width / targetAspect;
+  }
+
+  const srcX = (canvas.width  - srcWidth)  / 2;
+  const srcY = (canvas.height - srcHeight) / 2;
+
+  ctxPreview.clearRect(0, 0, canvasPreview.width, canvasPreview.height);
+  ctxPreview.drawImage(canvas, srcX, srcY, srcWidth, srcHeight, 0, 0, 400, 500);
+}
+
+/* ────── CROP ────── */
+function openCrop() {
+  document.getElementById("cropModal").classList.add("active");
+  const img = document.getElementById("cropImage");
+  img.src = originalImg.src;
+  let aspect;
+  if (currentType === "passport") {
+    const r = document.getElementById("ratio").value;
+    aspect = sizes[r].w / sizes[r].h;
+  } else {
+    const k = currentPancardType === "photo" ? "pancard_photo" : "pancard_signature";
+    aspect = sizes[k].w / sizes[k].h;
+  }
+  if (cropper) cropper.destroy();
+  cropper = new Cropper(img, {
+    aspectRatio: aspect,
+    viewMode: 1,
+    autoCropArea: 0.8,
+    responsive: true,
+    guides: true,
+    center: true,
+    highlight: true,
+    cropBoxMovable: true,
+    cropBoxResizable: true,
+  });
+}
+
+function rotateCrop(degrees) { if (cropper) cropper.rotate(degrees); }
+function flipCropH() { if (cropper) cropper.scaleX(-1); }
+function flipCropV() { if (cropper) cropper.scaleY(-1); }
+function zoomIn()  { if (cropper) cropper.zoom(0.1); }
+function zoomOut() { if (cropper) cropper.zoom(-0.1); }
+function resetCrop() { if (cropper) cropper.reset(); }
+
+function applyCrop() {
+  // Ask Cropper.js for the largest possible output:
+  // 1. Get the natural pixel dimensions of the crop region from the source image
+  const cropData  = cropper.getData(true); // rounded to integers
+  const srcNatW   = Math.round(cropData.width);
+  const srcNatH   = Math.round(cropData.height);
+
+  // 2. Also compute our 600dpi print dimensions
+  const { w, h }  = getCanvasDimensions();
+  const printW    = Math.round(w * MM_TO_PX);
+  const printH    = Math.round(h * MM_TO_PX);
+
+  // 3. Use whichever is larger — source pixels or print pixels.
+  //    This means we never downscale a high-res source image just to fit the
+  //    print canvas; we keep every original pixel available for the PDF.
+  const outW = Math.max(srcNatW, printW);
+  const outH = Math.max(srcNatH, printH);
+
+  const cropped = cropper.getCroppedCanvas({
+    width:                 outW,
+    height:                outH,
+    imageSmoothingEnabled: true,
+    imageSmoothingQuality: "high",
+  });
+  const data = cropped.toDataURL("image/png"); // lossless — no compression artefacts
+  const newImg = new Image();
+  newImg.onload = function() {
+    images[currentIndex] = newImg;
+    originalImg = newImg;
+    updatePreview();
+    closeCrop();
+  };
+  newImg.src = data;
+}
+
+function closeCrop() {
+  document.getElementById("cropModal").classList.remove("active");
+  if (cropper) { cropper.destroy(); cropper = null; }
+}
+
+/* ────── ADJUSTMENTS ────── */
+function brightness(v) {
+  drawCanvas();
+  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const d = imgData.data;
+  for (let i = 0; i < d.length; i += 4) {
+    d[i]   = Math.min(255, Math.max(0, d[i]   + v));
+    d[i+1] = Math.min(255, Math.max(0, d[i+1] + v));
+    d[i+2] = Math.min(255, Math.max(0, d[i+2] + v));
+  }
+  ctx.putImageData(imgData, 0, 0);
+  // ── FIX 5: Save adjusted version as lossless PNG to avoid JPEG artefact accumulation
+  const src = canvas.toDataURL("image/png");
+  const newImg = new Image();
+  newImg.onload = function() { images[currentIndex] = newImg; originalImg = newImg; updatePreview(); };
+  newImg.src = src;
+}
+
+function contrast(v) {
+  drawCanvas();
+  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const d = imgData.data;
+  const f = (259 * (v + 255)) / (255 * (259 - v));
+  for (let i = 0; i < d.length; i += 4) {
+    d[i]   = Math.min(255, Math.max(0, f * (d[i]   - 128) + 128));
+    d[i+1] = Math.min(255, Math.max(0, f * (d[i+1] - 128) + 128));
+    d[i+2] = Math.min(255, Math.max(0, f * (d[i+2] - 128) + 128));
+  }
+  ctx.putImageData(imgData, 0, 0);
+  const src = canvas.toDataURL("image/png");
+  const newImg = new Image();
+  newImg.onload = function() { images[currentIndex] = newImg; originalImg = newImg; updatePreview(); };
+  newImg.src = src;
+}
+
+function setBG(color) {
+  drawCanvas();
+  // Fill background first, then draw image on top (for transparent PNGs)
+  ctx.globalCompositeOperation = "destination-over";
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.globalCompositeOperation = "source-over";
+  const src = canvas.toDataURL("image/png");
+  const newImg = new Image();
+  newImg.onload = function() { images[currentIndex] = newImg; originalImg = newImg; updatePreview(); };
+  newImg.src = src;
+}
+
+function resetImage() { drawCanvas(); updatePreview(); }
+
+/* ════════ HIGH-QUALITY IMAGE DATA HELPER ════════ */
+/**
+ * Renders an image element onto a fresh 600dpi canvas and returns a PNG
+ * data-URL. PNG is lossless — zero compression artefacts, every pixel exact.
+ *
+ * If the source image is larger than the requested print dimensions we draw
+ * it at its native size so no detail is ever thrown away before the PDF stage.
+ */
+function hqImgData(imgEl, pxW, pxH) {
+  // Use the larger of source or print dimensions so we never downsample prematurely
+  const outW = Math.max(Math.round(pxW), imgEl.naturalWidth  || Math.round(pxW));
+  const outH = Math.max(Math.round(pxH), imgEl.naturalHeight || Math.round(pxH));
+
+  const tc = document.createElement("canvas");
+  tc.width  = outW;
+  tc.height = outH;
+  const tcCtx = tc.getContext("2d");
+  tcCtx.imageSmoothingEnabled = true;
+  tcCtx.imageSmoothingQuality = "high";
+  tcCtx.drawImage(imgEl, 0, 0, outW, outH);
+  // PNG = lossless, no compression generation-loss unlike JPEG
+  return tc.toDataURL("image/png");
+}
+
+/* ════════ DOWNLOAD ════════ */
+function downloadJPEG() {
+  if (!images.length) { alert("Please upload a photo first."); return; }
+  try {
+    const r = document.getElementById("ratio").value;
+    const names  = { "30x37":"passport_3x3.7cm.jpg",  "35x45":"passport_3.5x4.5cm.jpg",  "51x51":"passport_2x2inch.jpg" };
+    const labels = { "30x37":"3 × 3.7 cm (JPEG)",     "35x45":"3.5 × 4.5 cm (JPEG)",     "51x51":"Indian Passport 2×2 inch (JPEG)" };
+    // ── FIX 7: Export full working canvas at quality 1.0
+    const data = canvas.toDataURL("image/jpeg", 1.0);
+    const a = document.createElement("a"); a.href = data; a.download = names[r]; a.click();
+    const tc = document.createElement("canvas"); tc.width = 60; tc.height = 60;
+    const tcCtx = tc.getContext("2d");
+    tcCtx.imageSmoothingEnabled = true; tcCtx.imageSmoothingQuality = "high";
+    tcCtx.drawImage(images[currentIndex], 0, 0, 60, 60);
+    addHistoryEntry(tc.toDataURL("image/jpeg", 0.5), labels[r]);
+  } catch(err) { alert("Error: " + err.message); }
+}
+
+function downloadPancardJPEG() {
+  if (!images.length) { alert("Please upload a photo first."); return; }
+  try {
+    const target = currentPancardType === "photo" ? 18000 : 9000;
+    let q = 0.92, data;
+    // Start from 0.92 (higher quality) and step down in small increments
+    while (q > 0.05) {
+      data = canvas.toDataURL("image/jpeg", q);
+      if (Math.ceil((data.length - "data:image/jpeg;base64,".length) * 0.75) <= target) break;
+      q -= 0.03;
+    }
+    const a = document.createElement("a"); a.href = data;
+    a.download = currentPancardType === "photo" ? "pan_card_photo.jpg" : "pan_card_signature.jpg";
+    a.click();
+    const label = currentPancardType === "photo" ? "Pan Card Photo (2.5×3.5 cm)" : "Pan Card Signature (4.5×2 cm)";
+    const tc = document.createElement("canvas"); tc.width = 60; tc.height = 60;
+    tc.getContext("2d").drawImage(images[0], 0, 0, 60, 60);
+    addHistoryEntry(tc.toDataURL("image/jpeg", 0.5), label);
+  } catch(err) { alert("Error: " + err.message); }
+}
+
+/* ════════ PDF GENERATION — MAX QUALITY ════════ */
+function generatePDF() {
+  if (!images.length)       { alert("Please upload photos first.");           return; }
+  if (!selectionOrder.length) { alert("No photos in selection order.");        return; }
+
+  try {
+    const ratio = document.getElementById("ratio").value;
+    // ── FIX 8: Set jsPDF to compress=false so it embeds images at full quality
+    //    without additional DCT re-compression inside the PDF engine.
+    const doc = new jsPDF({ orientation: "p", unit: "mm", format: "a4", compress: false });
+    const W = 210, H = 297, margin = 5, gap = 4;
+
+    // ── FIX 9: Unified high-quality place-photo helper
+    //    - Uses hqImgData() which renders at 300dpi and quality=1.0
+    //    - Border drawn after image so it sits cleanly on top
+    function placePhoto(doc, imgEl, x, y, pw, ph, rotated) {
+      let dataURL;
+      if (rotated) {
+        // For 35×45 landscape: rotate the image 90° on a temp canvas at full res
+        const sw = Math.round(sizes["35x45"].w * MM_TO_PX);
+        const sh = Math.round(sizes["35x45"].h * MM_TO_PX);
+        const rc  = document.createElement("canvas");
+        // Swapped dimensions because we're rotating 90°
+        rc.width  = Math.round(sh); // landscape width in px
+        rc.height = Math.round(sw); // landscape height in px
+        const rx  = rc.getContext("2d");
+        rx.imageSmoothingEnabled  = true;
+        rx.imageSmoothingQuality  = "high";
+        rx.translate(rc.width / 2, rc.height / 2);
+        rx.rotate(Math.PI / 2);
+        rx.drawImage(imgEl, -sw / 2, -sh / 2, sw, sh);
+        // PNG = lossless even for rotated images
+        dataURL = rc.toDataURL("image/png");
+      } else {
+        const pxW = Math.round(pw * MM_TO_PX);
+        const pxH = Math.round(ph * MM_TO_PX);
+        dataURL = hqImgData(imgEl, pxW, pxH);
+      }
+      // "PNG" format string tells jsPDF to embed as lossless PNG, not re-encode as JPEG
+      doc.addImage(dataURL, "PNG", x, y, pw, ph);
+      doc.setLineWidth(0.2);
+      doc.setDrawColor(0);
+      doc.rect(x, y, pw, ph);
+    }
+
+    function advance(state, pw, ph, cols, isLastPhoto) {
+      state.col++;
+      if (state.col >= cols) {
+        state.col = 0; state.x = margin; state.y += ph + gap;
+      } else {
+        state.x += pw + gap;
+      }
+      if (!isLastPhoto && state.y + ph > H) {
+        doc.addPage();
+        state.x = margin; state.y = margin; state.col = 0;
+      }
+    }
+
+    // Build photo list
+    const photoList = [];
+    selectionOrder.forEach(idx => {
+      if (images[idx] === undefined) return;
+      const selectEl = document.getElementById(`qty_${idx}`);
+      let qty = 1;
+      if (selectEl) {
+        qty = parseInt(selectEl.value) || 1;
+        photoQuantities[`photo_${idx}`] = qty;
+      } else {
+        qty = photoQuantities[`photo_${idx}`] || 1;
+      }
+      for (let i = 0; i < qty; i++) photoList.push(idx);
+    });
+
+    if (!photoList.length) { alert("No photos to generate. Please check quantities."); return; }
+
+    if (ratio === "35x45") {
+      const pW = 45, pH = 35, cols = 4;
+      const state = { x: margin, y: margin, col: 0 };
+      photoList.forEach((idx, photoIndex) => {
+        if (!images[idx]) return;
+        placePhoto(doc, images[idx], state.x, state.y, pW, pH, true);
+        advance(state, pW, pH, cols, photoIndex === photoList.length - 1);
+      });
+    } else if (ratio === "30x37") {
+      const pw = sizes["30x37"].w, ph = sizes["30x37"].h;
+      const cols = Math.floor((W - margin) / (pw + gap));
+      const state = { x: margin, y: margin, col: 0 };
+      photoList.forEach((idx, photoIndex) => {
+        if (!images[idx]) return;
+        placePhoto(doc, images[idx], state.x, state.y, pw, ph, false);
+        advance(state, pw, ph, cols, photoIndex === photoList.length - 1);
+      });
+    } else if (ratio === "51x51") {
+      const pw = sizes["51x51"].w, ph = sizes["51x51"].h, cols = 3;
+      const state = { x: margin, y: margin, col: 0 };
+      photoList.forEach((idx, photoIndex) => {
+        if (!images[idx]) return;
+        placePhoto(doc, images[idx], state.x, state.y, pw, ph, false);
+        advance(state, pw, ph, cols, photoIndex === photoList.length - 1);
+      });
+    }
+
+    doc.save("passport_photos.pdf");
+
+    const labels = {
+      "30x37": "3 × 3.7 cm",
+      "35x45": "3.5 × 4.5 cm (Landscape)",
+      "51x51": "Indian Passport (2 × 2 inch)"
+    };
+
+    const tc = document.createElement("canvas");
+    tc.width = 60; tc.height = 60;
+    const firstPhotoIdx = selectionOrder[0];
+    if (firstPhotoIdx !== undefined && images[firstPhotoIdx]) {
+      const tcCtx = tc.getContext("2d");
+      tcCtx.imageSmoothingEnabled = true; tcCtx.imageSmoothingQuality = "high";
+      tcCtx.drawImage(images[firstPhotoIdx], 0, 0, 60, 60);
+    }
+
+    addHistoryEntry(tc.toDataURL("image/jpeg", 0.5), labels[ratio] + " — " + photoList.length + " copies");
+
+  } catch(err) {
+    console.error("PDF Generation Error:", err);
+    alert("PDF error: " + err.message);
+  }
+}
+</script>
+
+</body>
+</html>

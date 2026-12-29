@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ePoint Licensing Admin — SK Tech Services &amp; Solutions</title>
+    <style>
+      :root {
+        --navy: #071936;
+        --blue: #0057d9;
+        --bg: #f4f7fb;
+        --surface: #ffffff;
+        --border: #d9e2ef;
+        --muted: #64748b;
+        --success: #0d8a55;
+        --danger: #c62828;
+        --warn: #b45309;
+      }
+      * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+      body { margin: 0; background: var(--bg); color: #0f172a; }
+      header {
+        background: var(--navy); color: #fff; padding: 14px 24px;
+        display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      }
+      .brand { display: flex; align-items: center; gap: 12px; }
+      .brand img { height: 34px; width: auto; background: #fff; padding: 3px; border-radius: 6px; }
+      .wrap { max-width: 1180px; margin: 24px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 18px; }
+      .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; box-shadow: 0 2px 8px rgba(7,25,54,0.04); }
+      h1, h2, h3 { margin: 0; }
+      h2 { font-size: 16px; color: var(--navy); }
+      .muted { color: var(--muted); font-size: 12.5px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: end; }
+      label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: #334155; }
+      input, select {
+        height: 36px; border: 1px solid var(--border); border-radius: 8px; padding: 0 10px; font-size: 13px;
+      }
+      button {
+        height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border);
+        background: #fff; cursor: pointer; font-weight: 600; font-size: 13px;
+      }
+      button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+      button.danger { background: #fef2f2; border-color: #fecaca; color: var(--danger); }
+      button.sm { height: 28px; padding: 0 9px; font-size: 11.5px; }
+      .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+      .badge.ok { background: #dcfce7; color: var(--success); }
+      .badge.rev { background: #fee2e2; color: var(--danger); }
+      .badge.info { background: #dbeafe; color: var(--blue); }
+      .badge.warn { background: #fef3c7; color: var(--warn); }
+      table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+      th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #edf2f7; vertical-align: top; }
+      th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+      .mono { font-family: Consolas, 'Cascadia Mono', monospace; font-size: 12px; }
+      .secret-box {
+        background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 12px;
+        word-break: break-all; margin-top: 12px;
+      }
+      .login-box { max-width: 390px; margin: 72px auto; }
+      .hidden { display: none !important; }
+      .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="/logo.png" alt="ePoint" onerror="this.style.display='none'" />
+        <div>
+          <div style="font-weight: 800; font-size: 15px;">ePoint Smart Print Portal — Licensing Admin</div>
+          <div style="font-size: 11.5px; color: #cbd5e1;">SK Tech Services &amp; Solutions · Independent Ed25519 Backend</div>
+        </div>
+      </div>
+      <button id="logoutBtn" class="hidden" type="button">Sign Out</button>
+    </header>
+
+    <div id="loginView" class="wrap login-box">
+      <div class="card" style="display: flex; flex-direction: column; gap: 12px;">
+        <h2>Administrator Sign In</h2>
+        <div class="muted">Private beta licensing console. Zero document data is collected.</div>
+        <label>Username <input id="loginUser" value="admin" autocomplete="username" /></label>
+        <label>Password <input id="loginPass" type="password" autocomplete="current-password" /></label>
+        <button id="loginBtn" class="primary" type="button">Sign In</button>
+        <div id="loginErr" style="color: var(--danger); font-size: 12.5px;"></div>
+      </div>
+    </div>
+
+    <div id="appView" class="wrap hidden">
+      <div class="card">
+        <h2>Generate Private Beta License</h2>
+        <div class="muted" style="margin-bottom: 12px;">
+          Default: Private Personal Beta · 1 device · No expiry unless specified.
+        </div>
+        <div class="grid">
+          <label>Tester / Customer Label <input id="cLabel" placeholder="e.g. Rahul Shop PC" /></label>
+          <label>Activation Mode
+            <select id="cMode">
+              <option value="online_revocable">Online Revocable (7d check / 30d grace)</option>
+              <option value="offline_permanent">Offline Permanent Token (not revocable)</option>
+            </select>
+          </label>
+          <label>Device Limit <input id="cLimit" type="number" min="1" max="100" value="1" /></label>
+          <label>Expiry (optional) <input id="cExpiry" type="date" /></label>
+          <label id="cDeviceWrap" class="hidden">Device ID (for Offline Token) <input id="cDevice" placeholder="EP-XXXX-XXXX-XXXX-XXXX" /></label>
+          <button id="createBtn" class="primary" type="button">Generate License</button>
+        </div>
+        <div id="createdOut" class="secret-box hidden"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+          <div>
+            <h2>Issued Licenses</h2>
+            <div class="muted">Manage activation limits, device resets, and revocations.</div>
+          </div>
+          <button id="refreshBtn" type="button">Refresh</button>
+        </div>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Key Hint</th>
+                <th>Label</th>
+                <th>Mode</th>
+                <th>Devices</th>
+                <th>Expiry</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="licBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="devicesCard" class="card hidden">
+        <div class="row" style="justify-content: space-between; margin-bottom: 8px;">
+          <h2 id="devicesTitle">Activated Devices</h2>
+          <button id="closeDevicesBtn" class="sm" type="button">Close</button>
+        </div>
+        <table>
+          <thead><tr><th>Device ID</th><th>Label</th><th>Version</th><th>First Activated</th><th>Last Verified</th><th>Status</th></tr></thead>
+          <tbody id="devBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Recent Activation Audit Log</h2>
+        <div style="overflow-x: auto; max-height: 280px; overflow-y: auto; margin-top: 8px;">
+          <table>
+            <thead><tr><th>Time</th><th>Event</th><th>License</th><th>Device</th><th>Detail</th></tr></thead>
+            <tbody id="auditBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const api = async (url, opts = {}) => {
+        const res = await fetch(url, {
+          headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+          ...opts,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Request failed');
+        return data;
+      };
+
+      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+      $('cMode').addEventListener('change', () => {
+        $('cDeviceWrap').classList.toggle('hidden', $('cMode').value !== 'offline_permanent');
+      });
+
+      async function loadDashboard() {
+        const data = await api('/api/admin/licenses');
+        $('loginView').classList.add('hidden');
+        $('appView').classList.remove('hidden');
+        $('logoutBtn').classList.remove('hidden');
+
+        $('licBody').innerHTML = data.licenses.map((l) => `
+          <tr>
+            <td class="mono"><strong>${esc(l.key_hint)}</strong><div class="muted">${esc(l.id)}</div></td>
+            <td>${esc(l.customer_label || '—')}</td>
+            <td><span class="badge ${l.mode === 'offline_permanent' ? 'warn' : 'info'}">${l.mode === 'offline_permanent' ? 'Offline Permanent' : 'Online Revocable'}</span></td>
+            <td><strong>${l.active_devices}</strong> / ${l.device_limit}</td>
+            <td>${l.expires_at ? esc(l.expires_at.slice(0, 10)) : 'No expiry'}</td>
+            <td><span class="badge ${l.status === 'active' ? 'ok' : 'rev'}">${esc(l.status)}</span></td>
+            <td>
+              <div class="row">
+                <button class="sm" onclick="viewDevices('${esc(l.id)}','${esc(l.key_hint)}')">Devices</button>
+                <button class="sm" onclick="resetDevices('${esc(l.id)}')">Reset</button>
+                <button class="sm" onclick="editLimit('${esc(l.id)}',${l.device_limit})">Limit</button>
+                ${l.status === 'active'
+                  ? `<button class="sm danger" onclick="revokeLic('${esc(l.id)}')">Revoke</button>`
+                  : `<button class="sm" onclick="reinstateLic('${esc(l.id)}')">Reinstate</button>`}
+              </div>
+            </td>
+          </tr>`).join('') || '<tr><td colspan="7" class="muted">No licenses generated yet.</td></tr>';
+
+        const audit = await api('/api/admin/audit');
+        $('auditBody').innerHTML = audit.events.map((e) => `
+          <tr>
+            <td class="mono">${esc((e.created_at || '').slice(0, 19).replace('T', ' '))}</td>
+            <td>${esc(e.event_type)}</td>
+            <td class="mono">${esc(e.license_id || '—')}</td>
+            <td class="mono">${esc(e.device_id || '—')}</td>
+            <td>${esc(e.detail)}</td>
+          </tr>`).join('');
+      }
+
+      window.viewDevices = async (id, hint) => {
+        const res = await api(`/api/admin/licenses/${id}/devices`);
+        $('devicesTitle').textContent = `Activated Devices · ${hint}`;
+        $('devBody').innerHTML = res.devices.map((d) => `
+          <tr>
+            <td class="mono">${esc(d.device_id)}</td>
+            <td>${esc(d.device_label || '—')}</td>
+            <td>${esc(d.app_version || '—')}</td>
+            <td class="mono">${esc((d.first_activated_at || '').slice(0, 19).replace('T', ' '))}</td>
+            <td class="mono">${esc((d.last_verified_at || '').slice(0, 19).replace('T', ' '))}</td>
+            <td><span class="badge ${d.is_active ? 'ok' : 'rev'}">${d.is_active ? 'Active' : 'Reset'}</span></td>
+          </tr>`).join('') || '<tr><td colspan="6" class="muted">No device activations yet.</td></tr>';
+        $('devicesCard').classList.remove('hidden');
+      };
+
+      window.resetDevices = async (id) => {
+        if (!confirm('Reset active device binding(s) for this license?')) return;
+        await api(`/api/admin/licenses/${id}/reset-devices`, { method: 'POST' });
+        await loadDashboard();
+      };
+
+      window.revokeLic = async (id) => {
+        if (!confirm('Revoke this license? Online devices will lock on their next verification.')) return;
+        await api(`/api/admin/licenses/${id}/revoke`, { method: 'POST' });
+        await loadDashboard();
+      };
+
+      window.reinstateLic = async (id) => {
+        await api(`/api/admin/licenses/${id}/reinstate`, { method: 'POST' });
+        await loadDashboard();
+      };
+
+      window.editLimit = async (id, cur) => {
+        const val = prompt('New device activation limit (1-100):', String(cur));
+        if (!val) return;
+        await api(`/api/admin/licenses/${id}`, { method: 'PATCH', body: JSON.stringify({ deviceLimit: Number(val) }) });
+        await loadDashboard();
+      };
+
+      $('closeDevicesBtn').onclick = () => $('devicesCard').classList.add('hidden');
+      $('refreshBtn').onclick = () => loadDashboard().catch(console.error);
+
+      $('createBtn').onclick = async () => {
+        try {
+          const payload = {
+            customerLabel: $('cLabel').value.trim(),
+            mode: $('cMode').value,
+            deviceLimit: Number($('cLimit').value) || 1,
+            expiresAt: $('cExpiry').value ? new Date($('cExpiry').value + 'T23:59:59Z').toISOString() : null,
+            deviceId: $('cDevice').value.trim() || undefined,
+          };
+          const res = await api('/api/admin/licenses', { method: 'POST', body: JSON.stringify(payload) });
+          $('createdOut').classList.remove('hidden');
+          $('createdOut').innerHTML = `
+            <div><strong>Save this activation key now (shown only once):</strong></div>
+            <div class="mono" style="font-size:15px;margin:6px 0;"><strong>${esc(res.activationKey)}</strong></div>
+            ${res.offlineToken ? `<div style="margin-top:8px;"><strong>Offline Signed Token (send to tester for offline activation):</strong><div class="mono" style="font-size:11.5px;margin-top:4px;">${esc(res.offlineToken)}</div></div>` : ''}
+          `;
+          $('cLabel').value = '';
+          $('cDevice').value = '';
+          await loadDashboard();
+        } catch (err) {
+          alert(err.message);
+        }
+      };
+
+      $('loginBtn').onclick = async () => {
+        $('loginErr').textContent = '';
+        try {
+          await api('/api/admin/login', {
+            method: 'POST',
+            body: JSON.stringify({ username: $('loginUser').value, password: $('loginPass').value }),
+          });
+          $('loginPass').value = '';
+          await loadDashboard();
+        } catch (err) {
+          $('loginErr').textContent = err.message;
+        }
+      };
+
+      $('logoutBtn').onclick = async () => {
+        await api('/api/admin/logout', { method: 'POST' }).catch(() => {});
+        location.reload();
+      };
+
+      loadDashboard().catch(() => {});
+    </script>
+  </body>
+</html>

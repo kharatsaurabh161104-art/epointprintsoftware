@@ -1,0 +1,39 @@
+# ── Dependencies ──
+node_modules/
+
+# ── Environment & Secrets ──
+.env
+.env.*
+!.env.example
+
+# ── Keys, Certificates & Local Auth Files ──
+*.pem
+*.key
+*.pfx
+*.p12
+trial-lease.dat
+device-seed.dat
+trial-events-queue.json
+
+# ── Local Databases ──
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# ── Build & Installer Outputs ──
+dist/
+dist-electron/
+release/
+releases/**/*.exe
+releases/**/*.blockmap
+*.blockmap
+*.tsbuildinfo
+
+# ── Logs & OS Files ──
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
