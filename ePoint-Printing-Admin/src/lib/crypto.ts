@@ -37,8 +37,45 @@ let cachedPrivateKey: crypto.KeyObject | null = null;
 let cachedPublicKey: crypto.KeyObject | null = null;
 let cachedPublicPem: string | null = null;
 
-function normalizePem(raw: string): string {
-  return raw.replace(/\\n/g, '\n').trim() + '\n';
+export function normalizePem(raw: string, varName = 'PEM'): string {
+  let s = raw.trim();
+  // Strip accidental surrounding quote pairs (e.g. "..." or '...') from env UI paste
+  while (
+    s.length >= 2 &&
+    ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'")))
+  ) {
+    s = s.slice(1, -1).trim();
+  }
+
+  // Handle double-escaped (\\r\\n, \\n), single-escaped (\r\n, \n), and Windows CRLF
+  s = s
+    .replace(/\\\\r\\\\n/g, '\n')
+    .replace(/\\\\n/g, '\n')
+    .replace(/\\\\r/g, '\n')
+    .replace(/\\r\\n/g, '\n')
+    .replace(/\\n/g, '\n')
+    .replace(/\\r/g, '\n')
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .trim();
+
+  // Re-wrap PEM cleanly at 64-char lines (fixes space-collapsed single-line paste in cloud UIs)
+  const pemMatch = s.match(/^-----(BEGIN [A-Z0-9 ]+)-----\s*([\s\S]+?)\s*-----(END [A-Z0-9 ]+)-----$/);
+  if (!pemMatch) {
+    throw new Error(`Invalid PEM format in ${varName}: expected BEGIN/END PEM headers.`);
+  }
+  const [, beginLabel, rawBody, endLabel] = pemMatch;
+  if (beginLabel.replace(/^BEGIN /, '') !== endLabel.replace(/^END /, '')) {
+    throw new Error(`Invalid PEM format in ${varName}: mismatched BEGIN/END headers.`);
+  }
+
+  const base64Body = rawBody.replace(/\s+/g, '');
+  if (!base64Body || !/^[A-Za-z0-9+/=]+$/.test(base64Body)) {
+    throw new Error(`Invalid PEM base64 content in ${varName}.`);
+  }
+
+  const wrappedLines = base64Body.match(/.{1,64}/g) || [base64Body];
+  return `-----${beginLabel}-----\n${wrappedLines.join('\n')}\n-----${endLabel}-----\n`;
 }
 
 export function loadSigningKeys(): {
@@ -50,20 +87,26 @@ export function loadSigningKeys(): {
     return { privateKey: cachedPrivateKey, publicKey: cachedPublicKey, publicKeyPem: cachedPublicPem };
   }
 
-  let privPem = process.env.TRIAL_SIGNING_PRIVATE_KEY_PEM
-    ? normalizePem(process.env.TRIAL_SIGNING_PRIVATE_KEY_PEM)
-    : '';
-  let pubPem = process.env.TRIAL_SIGNING_PUBLIC_KEY_PEM
-    ? normalizePem(process.env.TRIAL_SIGNING_PUBLIC_KEY_PEM)
-    : '';
+  const rawPriv = process.env.TRIAL_SIGNING_PRIVATE_KEY_PEM || '';
+  const rawPub = process.env.TRIAL_SIGNING_PUBLIC_KEY_PEM || '';
 
-  if (!privPem || !pubPem) {
+  let privPem = '';
+  let pubPem = '';
+
+  if (rawPriv.trim() || rawPub.trim()) {
+    if (!rawPriv.trim() || !rawPub.trim()) {
+      const missing = !rawPriv.trim() ? 'TRIAL_SIGNING_PRIVATE_KEY_PEM' : 'TRIAL_SIGNING_PUBLIC_KEY_PEM';
+      throw new Error(`Missing Ed25519 trial signing key: ${missing} is not set.`);
+    }
+    privPem = normalizePem(rawPriv, 'TRIAL_SIGNING_PRIVATE_KEY_PEM');
+    pubPem = normalizePem(rawPub, 'TRIAL_SIGNING_PUBLIC_KEY_PEM');
+  } else {
     const dataDir = path.join(process.cwd(), 'data');
     const privPath = path.join(dataDir, 'trial-ed25519-private.pem');
     const pubPath = path.join(dataDir, 'trial-ed25519-public.pem');
     if (fs.existsSync(privPath) && fs.existsSync(pubPath)) {
-      privPem = fs.readFileSync(privPath, 'utf8');
-      pubPem = fs.readFileSync(pubPath, 'utf8');
+      privPem = normalizePem(fs.readFileSync(privPath, 'utf8'), 'data/trial-ed25519-private.pem');
+      pubPem = normalizePem(fs.readFileSync(pubPath, 'utf8'), 'data/trial-ed25519-public.pem');
     } else {
       throw new Error(
         'Missing Ed25519 trial signing keys. Set TRIAL_SIGNING_PRIVATE_KEY_PEM and TRIAL_SIGNING_PUBLIC_KEY_PEM or run "npm run keys:generate".'
@@ -71,8 +114,34 @@ export function loadSigningKeys(): {
     }
   }
 
-  cachedPrivateKey = crypto.createPrivateKey(privPem);
-  cachedPublicKey = crypto.createPublicKey(pubPem);
+  let privateKey: crypto.KeyObject;
+  let publicKey: crypto.KeyObject;
+  try {
+    privateKey = crypto.createPrivateKey({ key: privPem, format: 'pem', type: 'pkcs8' });
+  } catch {
+    throw new Error('TRIAL_SIGNING_PRIVATE_KEY_PEM could not be decoded as a valid PKCS#8 Ed25519 private key.');
+  }
+  try {
+    publicKey = crypto.createPublicKey({ key: pubPem, format: 'pem', type: 'spki' });
+  } catch {
+    throw new Error('TRIAL_SIGNING_PUBLIC_KEY_PEM could not be decoded as a valid SPKI Ed25519 public key.');
+  }
+
+  if (privateKey.asymmetricKeyType !== 'ed25519') {
+    throw new Error('TRIAL_SIGNING_PRIVATE_KEY_PEM must be an Ed25519 key.');
+  }
+  if (publicKey.asymmetricKeyType !== 'ed25519') {
+    throw new Error('TRIAL_SIGNING_PUBLIC_KEY_PEM must be an Ed25519 key.');
+  }
+
+  const derivedDer = crypto.createPublicKey(privateKey).export({ type: 'spki', format: 'der' });
+  const providedDer = publicKey.export({ type: 'spki', format: 'der' });
+  if (!derivedDer.equals(providedDer)) {
+    throw new Error('TRIAL_SIGNING_PRIVATE_KEY_PEM and TRIAL_SIGNING_PUBLIC_KEY_PEM do not match the same keypair.');
+  }
+
+  cachedPrivateKey = privateKey;
+  cachedPublicKey = publicKey;
   cachedPublicPem = pubPem;
   return { privateKey: cachedPrivateKey, publicKey: cachedPublicKey, publicKeyPem: cachedPublicPem };
 }

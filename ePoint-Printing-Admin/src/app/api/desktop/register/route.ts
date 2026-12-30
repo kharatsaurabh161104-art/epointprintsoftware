@@ -61,9 +61,16 @@ export async function POST(req: Request) {
         { status: 409 }
       );
     }
-    console.error('[desktop/register] error:', err instanceof Error ? err.message : 'unknown');
+    const msg = err instanceof Error ? err.message : 'unknown';
+    console.error('[desktop/register] error:', msg);
+    if (/DATABASE_URL|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|password authentication|SSL/i.test(msg)) {
+      return NextResponse.json(
+        { ok: false, code: 'DB_ERROR', error: 'Database connection error. Please try again shortly.' },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
-      { ok: false, code: 'SERVER_ERROR', error: 'Registration service error.' },
+      { ok: false, code: 'SERVER_ERROR', error: 'Registration service temporarily unavailable.' },
       { status: 500 }
     );
   }

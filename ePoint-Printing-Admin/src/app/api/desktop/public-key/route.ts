@@ -20,8 +20,15 @@ export async function GET() {
       },
     });
   } catch (err) {
+    const safeMsg = err instanceof Error ? err.message : 'Server signing keys are missing or invalid.';
+    const isSafeStructural = /^(Missing Ed25519|Invalid PEM|TRIAL_SIGNING_)/.test(safeMsg);
+    console.error('[desktop/public-key] error:', safeMsg);
     return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : 'Signing key unavailable' },
+      {
+        ok: false,
+        code: 'SIGNING_KEYS_ERROR',
+        error: isSafeStructural ? safeMsg : 'Server signing keys are missing or invalid.',
+      },
       { status: 500 }
     );
   }

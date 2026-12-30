@@ -34,9 +34,26 @@ export async function POST(req: Request) {
       serverTimeUtc: result.lease.serverTimeUtc,
     });
   } catch (err) {
-    console.error('[desktop/verify] error:', err instanceof Error ? err.message : 'unknown');
+    const msg = err instanceof Error ? err.message : 'unknown';
+    console.error('[desktop/verify] error:', msg);
+    if (/Missing Ed25519|error:1E08010C|DECODER routines|createPrivateKey|createPublicKey/i.test(msg)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: 'SIGNING_KEYS_ERROR',
+          error: 'Server configuration error: signing keys are missing or invalid.',
+        },
+        { status: 500 }
+      );
+    }
+    if (/DATABASE_URL|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|password authentication|SSL/i.test(msg)) {
+      return NextResponse.json(
+        { ok: false, code: 'DB_ERROR', error: 'Database connection error.' },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
-      { ok: false, code: 'SERVER_ERROR', error: 'Verification service error.' },
+      { ok: false, code: 'SERVER_ERROR', error: 'Verification service temporarily unavailable.' },
       { status: 500 }
     );
   }

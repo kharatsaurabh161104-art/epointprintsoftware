@@ -50,7 +50,31 @@ export async function POST(req: Request) {
       serverTimeUtc: result.lease.serverTimeUtc,
     });
   } catch (err) {
-    console.error('[desktop/login] error:', err instanceof Error ? err.message : 'unknown');
+    const msg = err instanceof Error ? err.message : 'unknown';
+    console.error('[desktop/login] error:', msg);
+    if (/Missing Ed25519|Invalid PEM|TRIAL_SIGNING_|error:1E08010C|DECODER routines|createPrivateKey|createPublicKey/i.test(msg)) {
+      const isSafeStructural = /^(Missing Ed25519|Invalid PEM|TRIAL_SIGNING_)/.test(msg);
+      return NextResponse.json(
+        {
+          ok: false,
+          code: 'SIGNING_KEYS_ERROR',
+          error: isSafeStructural
+            ? msg
+            : 'Server signing keys are missing or invalid. Configure TRIAL_SIGNING_PRIVATE_KEY_PEM and TRIAL_SIGNING_PUBLIC_KEY_PEM in Vercel and redeploy.',
+        },
+        { status: 500 }
+      );
+    }
+    if (/DATABASE_URL|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|password authentication|SSL/i.test(msg)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: 'DB_ERROR',
+          error: 'Database connection failed on the server. Check DATABASE_URL in Vercel and redeploy.',
+        },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(
       { ok: false, code: 'SERVER_ERROR', error: 'Authentication service error.' },
       { status: 500 }
